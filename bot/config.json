@@ -1,0 +1,119 @@
+{
+  "sync_interval_months": 3,
+  "roles": [
+    {
+      "name": "Emperor",
+      "id": "1141377843578810399",
+      "priority": 1,
+      "color": "#f59e0b"
+    },
+    {
+      "name": "Grand Marshal",
+      "id": "1460096831429279980",
+      "priority": 2,
+      "color": "#a855f7"
+    },
+    {
+      "name": "General",
+      "id": "1161986676520931368",
+      "priority": 3,
+      "color": "#ef4444"
+    },
+    {
+      "name": "Grand Admiral",
+      "id": "1165733329174286458",
+      "priority": 4,
+      "color": "#f43f5e"
+    },
+    {
+      "name": "Admiral",
+      "id": "1161986497709346857",
+      "priority": 5,
+      "color": "#f87171"
+    },
+    {
+      "name": "Advisor",
+      "id": "1260598108757299271",
+      "priority": 6,
+      "color": "#3b82f6"
+    },
+    {
+      "name": "Colonel",
+      "id": "1368319451438776481",
+      "priority": 7,
+      "color": "#60a5fa"
+    },
+    {
+      "name": "Commander",
+      "id": "1165733105840173207",
+      "priority": 8,
+      "color": "#06b6d4"
+    },
+    {
+      "name": "Major",
+      "id": "1257832764493922365",
+      "priority": 9,
+      "color": "#14b8a6"
+    },
+    {
+      "name": "Captain",
+      "id": "1257832495790035025",
+      "priority": 10,
+      "color": "#0d9488"
+    },
+    {
+      "name": "Officer",
+      "id": "1165733615242575923",
+      "priority": 11,
+      "color": "#10b981"
+    },
+    {
+      "name": "Native",
+      "id": "1361135061981990934",
+      "priority": 12,
+      "color": "#eab308"
+    },
+    {
+      "name": "Citizen",
+      "id": "1193623900010066003",
+      "priority": 13,
+      "color": "#6b7280"
+    },
+    {
+      "name": "Recruit",
+      "id": "1159565105105752104",
+      "priority": 14,
+      "color": "#9ca3af"
+    },
+    {
+      "name": "Elder",
+      "id": "1356405086909366483",
+      "priority": 15,
+      "color": "#84cc16"
+    },
+    {
+      "name": "Ally leader",
+      "id": "1513216395847143645",
+      "priority": 16,
+      "color": "#ec4899"
+    },
+    {
+      "name": "FSN Leaders",
+      "id": "1269642992956866643",
+      "priority": 17,
+      "color": "#d946ef"
+    },
+    {
+      "name": "Ally",
+      "id": "1161838206128496700",
+      "priority": 18,
+      "color": "#38bdf8"
+    },
+    {
+      "name": "Visitor",
+      "id": "1271077034805952554",
+      "priority": 19,
+      "color": "#cbd5e1"
+    }
+  ]
+}

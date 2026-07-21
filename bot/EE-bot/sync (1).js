@@ -1,0 +1,132 @@
+// =====================================================================
+// ee-discord-sync-bot / sync.js
+// Core sync logic — updates and auto-adds Discord members to player registry
+// =====================================================================
+
+const xml2js   = require('xml2js');
+const { fetchDatabase, pushDatabase } = require('./github');
+const config   = require('./config.json');
+
+/**
+ * Returns the highest-priority role from config that a member has.
+ * Priority 1 = highest. Returns null if no configured roles found.
+ */
+function getHighestRole(member) {
+  const sorted = [...config.roles].sort((a, b) => a.priority - b.priority);
+  for (const configRole of sorted) {
+    if (member.roles.cache.has(configRole.id)) {
+      return configRole;
+    }
+  }
+  return null;
+}
+
+/**
+ * Main sync function — called by the bot on !sync or cron schedule.
+ * Fetches DB, adds/updates players with Discord roles, pushes back to GitHub.
+ */
+async function syncRoles(guild, logChannel = null) {
+  const log = (msg) => {
+    console.log(msg);
+    if (logChannel) logChannel.send(msg).catch(() => {});
+  };
+
+  log('⚙️ Starting role sync...');
+
+  try {
+    // Fetch all guild members
+    await guild.members.fetch();
+
+    // Get database from GitHub
+    const { xmlContent, sha } = await fetchDatabase();
+
+    // Parse to JS object to preserve existing player notes & info
+    const xmlObj = await xml2js.parseStringPromise(xmlContent, { explicitArray: true });
+    const existingPlayers = xmlObj?.elemental_empire?.players?.[0]?.player || [];
+
+    // Map existing players by Discord ID to preserve notes
+    const notesMap = new Map();
+    for (const p of existingPlayers) {
+      const dId = Array.isArray(p.discord_id) ? p.discord_id[0] : p.discord_id;
+      const notes = Array.isArray(p.notes) ? p.notes[0] : (p.notes || '');
+      if (dId) {
+        notesMap.set(dId, notes);
+      }
+    }
+
+    // Process all guild members
+    const newPlayers = [];
+    let syncCount = 0;
+
+    for (const member of guild.members.cache.values()) {
+      if (member.user.bot) continue;
+
+      const highestRole = getHighestRole(member);
+      if (!highestRole) continue;
+
+      // Escape values for XML output
+      const discUser = (member.nickname || member.user.username)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+      
+      const discId = member.id;
+      const roleName = highestRole.name;
+      const roleId = highestRole.id;
+      
+      const existingNotes = notesMap.get(discId) || '';
+      const notesEsc = existingNotes
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
+      newPlayers.push(`    <player id="${discId}">
+      <name>${discUser}</name>
+      <discord_username>${discUser}</discord_username>
+      <discord_id>${discId}</discord_id>
+      <highest_role_id>${roleId}</highest_role_id>
+      <highest_role>${roleName}</highest_role>
+      <notes>${notesEsc}</notes>
+    </player>`);
+      syncCount++;
+    }
+
+    // Reconstruct the XML file cleanly
+    let updatedXml = xmlContent;
+
+    // Replace the <players> block
+    const newPlayersXml = `<players>\n${newPlayers.join('\n')}\n  </players>`;
+    updatedXml = updatedXml.replace(/<players>[\s\S]*?<\/players>/, newPlayersXml);
+
+    // Replace the <discord_roles> block to keep it in sync with config.json
+    const rolesXml = config.roles
+      .sort((a, b) => a.priority - b.priority)
+      .map(r => `    <role priority="${r.priority}" color="${r.color || '#6b7280'}">
+      <name>${r.name}</name>
+      <discord_id>${r.id}</discord_id>
+    </role>`)
+      .join('\n');
+
+    updatedXml = updatedXml.replace(
+      /<discord_roles>[\s\S]*?<\/discord_roles>/,
+      `<discord_roles>\n${rolesXml}\n  </discord_roles>`
+    );
+
+    // Push updated XML back to GitHub
+    await pushDatabase(updatedXml, sha, `[EE Bot] Sync ${syncCount} player role(s) — ${new Date().toISOString()}`);
+
+    log(`\n✅ Sync complete! Generated registry of **${syncCount}** player(s) with roles.`);
+    return { syncCount, noMatchCount: 0 };
+
+  } catch (err) {
+    const msg = `❌ Sync failed: ${err.message}`;
+    log(msg);
+    throw err;
+  }
+}
+
+module.exports = { syncRoles };
